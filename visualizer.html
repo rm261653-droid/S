@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blue Geometric Visualizer</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #000000;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        let width, height;
+        let time = 0;
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+
+        function drawMetallicLine(x1, y1, x2, y2, thickness) {
+            const grad = ctx.createLinearGradient(x1, y1, x2, y2);
+            grad.addColorStop(0, '#000833');
+            grad.addColorStop(0.25, '#0033ff');
+            grad.addColorStop(0.5, '#ffffff');
+            grad.addColorStop(0.75, '#0033ff');
+            grad.addColorStop(1, '#000833');
+
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = thickness;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+        }
+
+        function drawSymmetricalPattern(t) {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+            ctx.fillRect(0, 0, width, height);
+
+            const halfW = width / 2;
+            const centerY = height / 2;
+
+            ctx.save();
+            // Mirroring Left and Right halves
+            for (let side of [-1, 1]) {
+                ctx.save();
+                ctx.translate(halfW, 0);
+                ctx.scale(side, 1);
+
+                // Top and Bottom Chevron Beams
+                for (let i = 0; i < 8; i++) {
+                    let offset = (i * 25) + Math.sin(t * 2 + i) * 15;
+                    let thickness = 4 + (i % 3) * 3;
+                    
+                    // Upper angled beams
+                    drawMetallicLine(0, height * 0.15 + offset, halfW, height * 0.35 - offset * 0.5, thickness);
+                    
+                    // Lower angled beams
+                    drawMetallicLine(0, height * 0.85 - offset, halfW, height * 0.65 + offset * 0.5, thickness);
+                }
+
+                // Intersecting X-Beams with Frequency Bars
+                const xCenter = halfW * 0.45;
+                const yCenter = centerY;
+                const armLength = Math.min(halfW, height) * 0.45;
+
+                // Diagonal Cross Lines
+                drawMetallicLine(xCenter - armLength * 0.6, yCenter - armLength, xCenter + armLength * 0.6, yCenter + armLength, 2);
+                drawMetallicLine(xCenter + armLength * 0.6, yCenter - armLength, xCenter - armLength * 0.6, yCenter + armLength, 2);
+
+                // Perpendicular Glowing Frequency Bars along the X
+                const barCount = 18;
+                for (let j = -barCount; j <= barCount; j++) {
+                    if (j === 0) continue;
+                    let progress = j / barCount;
+                    let bx = xCenter + progress * (armLength * 0.55);
+                    let by = yCenter + progress * armLength;
+
+                    let pulse = Math.abs(Math.sin(t * 4 + j * 0.5));
+                    let barWidth = (15 + Math.abs(progress) * 65) * (0.4 + pulse * 0.7);
+                    let barThickness = 3 + pulse * 5;
+
+                    // Draw perpendicular bar on first diagonal
+                    let dx = barWidth * 0.8;
+                    let dy = -barWidth * 0.48;
+                    drawMetallicLine(bx - dx, by - dy, bx + dx, by + dy, barThickness);
+
+                    // Draw perpendicular bar on second diagonal
+                    let bx2 = xCenter - progress * (armLength * 0.55);
+                    drawMetallicLine(bx2 + dx, by - dy, bx2 - dx, by + dy, barThickness);
+                }
+
+                ctx.restore();
+            }
+            ctx.restore();
+        }
+
+        function animate() {
+            time += 0.02;
+            drawSymmetricalPattern(time);
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+    </script>
+</body>
+</html>
